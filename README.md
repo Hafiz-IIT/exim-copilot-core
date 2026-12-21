@@ -1,66 +1,44 @@
 # EXIM Copilot Core
 
-<p align="center">
-  <strong>Governed Workflow Core for AI-Assisted Trade Operations</strong><br/>
-  <sub>Documents → discrepancies → verification → evidence → authorized action.</sub>
-</p>
+Governed workflow core for AI-assisted trade document review: evidence → discrepancies → verification → recommendation → authorized next step.
 
-<p align="center">
-  <a href="https://github.com/Hafiz-IIT/exim-copilot-core/actions"><img src="https://img.shields.io/github/actions/workflow/status/Hafiz-IIT/exim-copilot-core/ci.yml?label=CI" alt="CI"/></a>
-  <img src="https://img.shields.io/badge/status-reproducible%20prototype-blue" alt="Prototype"/>
-  <img src="https://img.shields.io/badge/domain-export--import-orange" alt="EXIM"/>
-</p>
-
-## The problem
-
-Trade workflows contain many points where an AI assistant could move too quickly from **extracted information → operational action**.
-
-This core deliberately inserts governance states:
-
-```
-Case intake
-   ↓
-Required documents
-   ↓
-Discrepancies
-   ↓
-Verification
-   ↓
-Risk / permission gate
-   ↓
-ACT · ASK · VERIFY · ESCALATE
-```
+## Implemented prototype
+- Required/received document tracking
+- Evidence IDs, source labels and optional fingerprints
+- Evidence-linked discrepancy records with severity
+- Verification tied to a state digest; new evidence/findings invalidate prior verification
+- ASK / VERIFY / ESCALATE / ACT recommendations
+- Role-checked workflow service example
+- Structured evidence packet and hash-linked audit events
+- Deterministic unit tests and CI
 
 ## Try it
+Python 3.10+; no third-party runtime dependencies.
 
 ```bash
-python exim_copilot_core.py
 python -m unittest discover -s tests -v
+python exim_copilot_core.py
 ```
 
-The second-stage `role_policy.py` layer separates authority for traders, brokers, freight/logistics operators and reviewers.
+## Example
+```python
+from exim_copilot_core import Case
+case = Case("sample-001", {"invoice", "packing_list"})
+case.add_document("invoice", evidence_id="inv-1", source_label="synthetic invoice")
+case.add_document("packing_list", evidence_id="pl-1", source_label="synthetic packing list")
+print(case.recommend().value)  # VERIFY: no human review yet
+case.mark_verified("authorized-reviewer")
+print(case.recommend().value)  # ACT: eligible for next authorized step
+print(case.verify_audit_chain())  # True
+```
 
-## Implemented
+## Boundaries
+Prototype decision support only—not customs/legal advice, official HS/RITC classification, filing, production EXIM automation, or shipment execution. No ICEGATE/DGFT/customs/OCR/database integrations. Source labels and fingerprints do not prove authenticity. Human review remains necessary.
 
-- case state model
-- required-document tracking
-- discrepancy registry
-- verification state
-- role-based permissions
-- explicit action states
-- audit events
-- deterministic tests + CI
+The role policy is an in-process example, not identity authentication. The hash chain can detect certain edits but is not tamper-proof against an attacker controlling runtime or storage. Use synthetic or redacted samples; do not commit confidential business records.
 
-## Engineering principle
+## Agensi skill package
+A draft self-contained skill package is in [agensi-skill/](agensi-skill/). It requires validation and marketplace review before being described as production-ready.
 
-**Workflow authority is explicit.** A user who can upload evidence is not automatically authorized to verify it.
-
-## Relationship to the larger EXIM Copilot
-
-This repository is the **governance/core layer**, not the full commercial product vision. OCR, customs integrations, HS/RITC assistance, shipment intelligence, physical scanning and enterprise workflows remain separate research/product layers unless explicitly implemented elsewhere.
-
-## Research boundary
-
-Prototype only. No claim of customs-law automation, regulatory approval, production deployment or integration with ICEGATE/DGFT.
-
-Related work: [EXIM Document Truth Bench](https://github.com/Hafiz-IIT/exim-document-truth-bench) · [Secure Document RAG Agent](https://github.com/Hafiz-IIT/secure-doc-rag-agent) · [Cargo Scan Consistency Lab](https://github.com/Hafiz-IIT/cargo-scan-consistency-lab)
+## License
+MIT. See LICENSE.
