@@ -16,4 +16,40 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m unittest discover -s tests -v
+      - name: Test repository core
+        run: python -m unittest discover -s tests -v
+      - name: Test standalone skill package
+        run: python -m unittest discover -s agensi-skill/tests -v
+      - name: Build and inspect clean skill archive
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          root = Path("agensi-skill")
+          output = Path("dist/evidence-gated-trade-document-review.zip")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          files = sorted(
+              p for p in root.rglob("*")
+              if p.is_file()
+              and "__pycache__" not in p.parts
+              and p.suffix != ".pyc"
+              and ".git" not in p.parts
+          )
+          with ZipFile(output, "w", ZIP_DEFLATED) as archive:
+              for path in files:
+                  archive.write(path, path.relative_to(root))
+          with ZipFile(output) as archive:
+              names = archive.namelist()
+              assert "SKILL.md" in names
+              assert "LICENSE" in names
+              assert not any("__pycache__" in name or name.endswith(".pyc") for name in names)
+              assert archive.testzip() is None
+          print(f"Validated {output} ({len(files)} files)")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence-gated-trade-document-review-py${{ matrix.python-version }}
+          path: dist/evidence-gated-trade-document-review.zip
+          if-no-files-found: error
+          retention-days: 14
