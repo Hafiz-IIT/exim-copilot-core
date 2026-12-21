@@ -4,27 +4,30 @@
 Evidence-Gated Trade Document Review
 
 ## Short description
-An agent skill for structured review of user-provided trade-document data: track missing documents, surface cross-document inconsistencies, link findings to evidence, and recommend ASK / VERIFY / ESCALATE / ACT without silently crossing authorization boundaries.
+A local, evidence-first review workflow for user-provided trade-document data. Tracks missing documents, links findings to source evidence, invalidates stale verification, and recommends ASK, VERIFY, ESCALATE, or an authorized next step.
 
 ## What it helps with
-- Organizing document review across invoices, packing lists, and user-defined shipment records
-- Tracking source IDs and evidence references
-- Separating missing information from mismatches and unresolved risk
-- Producing a structured review report with uncertainty and next steps
-- Applying a small deterministic local workflow core for case state, evidence records, verification invalidation, and audit-event checks
+- Organizing review around a configurable document checklist.
+- Tracking evidence IDs, source labels, and optional fingerprints.
+- Recording discrepancies with severity and source references.
+- Preventing a prior verification from remaining valid after case evidence changes.
+- Producing a structured evidence packet and hash-linked event sequence.
+- Providing deterministic local tests and a self-contained Python core.
 
-## What it does not do
-- OCR or extract data from PDFs/images by itself
-- Connect to ICEGATE, DGFT, customs, banks, carriers, or business systems
-- Provide official HS/RITC classification or customs/legal advice
-- File declarations, approve payments, release shipments, or execute external actions
-- Authenticate document sources or reviewer identities
+## Intended users
+Trade-document reviewers, freight/export-import operations analysts, and agent builders prototyping evidence-gated workflows.
+
+## Inputs and outputs
+Inputs are user-provided extracted fields, text, or summaries. Outputs are a structured review summary with missing items, observed discrepancies, evidence references, unresolved risks, assumptions, and a recommended next step. The skill does not perform OCR or retrieve documents from external systems.
 
 ## Requirements
-Python 3.10+ for optional local core use. No third-party runtime dependencies in the included prototype.
+Python 3.10+ for the optional deterministic local core. No third-party runtime dependencies.
 
-## Suggested initial price
-Free launch for demand validation. Consider a paid enhanced edition only after measuring actual views, installs, repeat use, and user requests. Any future price is an experiment, not a forecast of sales.
+## Limitations
+Prototype decision support only. It does not provide customs or legal advice, official HS/RITC classification, regulatory compliance determinations, OCR, ICEGATE/DGFT/customs integrations, filing, payments, booking, clearance, or shipment execution. Role checks are illustrative and are not authentication. The audit hash chain is not a secure external audit log. ACT means only that the local workflow considers the case eligible for a subsequent authorized step; it does not authorize external action.
 
-## Status
-Prototype / early access. Human review required. Synthetic examples included; production or regulatory suitability is not claimed.
+## Privacy
+Use synthetic or redacted data. Do not submit credentials, personal data, customer-confidential records, bank details, or unredacted shipment documents.
+
+## Suggested launch approach
+Free launch for demand validation. Revisit pricing only after actual views, installs, repeat use, and user feedback are available. No demand, sales, or earnings are represented or guaranteed.
