@@ -23,7 +23,9 @@ class RolePolicyTests(unittest.TestCase):
         case = Case("x", {"invoice"})
         service = WorkflowService(case)
         service.add_discrepancy(Role.BROKER, "weight mismatch")
-        self.assertIn("weight mismatch", case.discrepancies)
+        self.assertEqual(len(case.discrepancies), 1)
+        discrepancy = next(iter(case.discrepancies.values()))
+        self.assertEqual(discrepancy.detail, "weight mismatch")
 
 
 if __name__ == "__main__":
