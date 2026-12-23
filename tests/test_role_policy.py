@@ -19,6 +19,13 @@ class RolePolicyTests(unittest.TestCase):
         service.mark_verified(Role.REVIEWER)
         self.assertEqual(case.recommend(), Recommendation.ACT)
 
+    def test_reviewer_cannot_bypass_incomplete_case_gate(self):
+        case = Case("x", {"invoice", "packing_list"})
+        service = WorkflowService(case)
+        service.add_document(Role.TRADER, "invoice")
+        with self.assertRaisesRegex(ValueError, "documents are missing"):
+            service.mark_verified(Role.REVIEWER)
+
     def test_broker_can_record_discrepancy(self):
         case = Case("x", {"invoice"})
         service = WorkflowService(case)
