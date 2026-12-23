@@ -35,7 +35,6 @@ class CopilotCoreTests(unittest.TestCase):
     def test_new_document_invalidates_previous_verification(self):
         case = Case("x", {"invoice", "packing_list"})
         case.add_document("invoice")
-        case.mark_verified() if not case.missing_documents else None
         # Complete the case and verify it, then add a new evidence item.
         case.add_document("packing_list")
         case.mark_verified()
