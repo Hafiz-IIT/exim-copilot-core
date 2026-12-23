@@ -35,13 +35,20 @@ class Case:
         if not isinstance(kind, str) or not kind.strip():
             raise ValueError("document kind must be a non-empty string")
         self.received_documents.add(kind.strip())
-        self.events.append(f"document:{kind}")
+        self._invalidate_verification("document_added")
+        self.events.append(f"document:{kind.strip()}")
 
     def add_discrepancy(self, detail: str) -> None:
         if not isinstance(detail, str) or not detail.strip():
             raise ValueError("discrepancy detail must be a non-empty string")
         self.discrepancies.append(detail.strip())
-        self.events.append(f"discrepancy:{detail}")
+        self._invalidate_verification("discrepancy_added")
+        self.events.append(f"discrepancy:{detail.strip()}")
+
+    def _invalidate_verification(self, reason: str) -> None:
+        if self.verification_complete:
+            self.verification_complete = False
+            self.events.append(f"verification:invalidated:{reason}")
 
     def mark_verified(self) -> None:
         if self.missing_documents:
