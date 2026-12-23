@@ -21,15 +21,33 @@ class Case:
     high_risk: bool = False
     events: list[str] = field(default_factory=list)
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.case_id, str) or not self.case_id.strip():
+            raise ValueError("case_id must be a non-empty string")
+        if not isinstance(self.required_documents, set) or any(
+            not isinstance(kind, str) or not kind.strip() for kind in self.required_documents
+        ):
+            raise ValueError("required_documents must be a set of non-empty strings")
+        if type(self.high_risk) is not bool:
+            raise ValueError("high_risk must be a boolean")
+
     def add_document(self, kind: str) -> None:
-        self.received_documents.add(kind)
+        if not isinstance(kind, str) or not kind.strip():
+            raise ValueError("document kind must be a non-empty string")
+        self.received_documents.add(kind.strip())
         self.events.append(f"document:{kind}")
 
     def add_discrepancy(self, detail: str) -> None:
-        self.discrepancies.append(detail)
+        if not isinstance(detail, str) or not detail.strip():
+            raise ValueError("discrepancy detail must be a non-empty string")
+        self.discrepancies.append(detail.strip())
         self.events.append(f"discrepancy:{detail}")
 
     def mark_verified(self) -> None:
+        if self.missing_documents:
+            raise ValueError("cannot mark case verified while required documents are missing")
+        if self.discrepancies:
+            raise ValueError("cannot mark case verified while discrepancies remain unresolved")
         self.verification_complete = True
         self.events.append("verification:complete")
 
