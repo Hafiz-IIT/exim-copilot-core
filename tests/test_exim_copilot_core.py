@@ -65,6 +65,24 @@ class CopilotCoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             case.add_document(" ")
 
+    def test_constructor_detaches_mutable_input_collections(self):
+        required = {"invoice"}
+        received = set()
+        discrepancies = []
+        events = []
+        case = make_case(
+            "x", required, received_documents=received,
+            discrepancies=discrepancies, events=events,
+        )
+        required.add("packing_list")
+        received.add("declaration")
+        discrepancies.append("external mutation")
+        events.append("external mutation")
+        self.assertEqual(case.required_documents, {"invoice"})
+        self.assertEqual(case.received_documents, set())
+        self.assertEqual(case.discrepancies, [])
+        self.assertEqual(case.events, [])
+
     def test_high_risk_discrepancy_escalates(self):
         case = Case("x", {"invoice"}, high_risk=True)
         case.add_document("invoice")
