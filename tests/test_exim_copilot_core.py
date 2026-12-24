@@ -38,7 +38,7 @@ class CopilotCoreTests(unittest.TestCase):
             conflict.mark_verified(verifier_id="reviewer")
 
     def test_new_document_invalidates_previous_verification(self):
-        case = Case("x", {"invoice", "packing_list"})
+        case = make_case("x", {"invoice", "packing_list"})
         case.add_document("invoice")
         # Complete the case and verify it, then add a new evidence item.
         case.add_document("packing_list")
@@ -50,9 +50,9 @@ class CopilotCoreTests(unittest.TestCase):
         self.assertIn("verification:invalidated:document_added", case.events)
 
     def test_new_discrepancy_invalidates_previous_verification(self):
-        case = Case("x", {"invoice"})
+        case = make_case("x", {"invoice"})
         case.add_document("invoice")
-        case.mark_verified()
+        case.mark_verified(verifier_id="reviewer")
         case.add_discrepancy("weight mismatch")
         self.assertFalse(case.verification_complete)
         self.assertEqual(case.recommend(), Recommendation.VERIFY)
