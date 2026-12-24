@@ -19,7 +19,8 @@ jobs:
       - name: Test repository core
         run: python -m unittest discover -s tests -v
       - name: Test standalone skill package
-        run: PYTHONPATH=agensi-skill python -m unittest discover -s agensi-skill/tests -v
+        working-directory: agensi-skill
+        run: python -m unittest discover -s tests -v
       - name: Build and inspect clean skill archive
         run: |
           python - <<'PY'
