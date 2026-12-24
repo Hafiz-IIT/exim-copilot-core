@@ -18,7 +18,7 @@ class Case:
     required_documents: set[str]
     received_documents: set[str] = field(default_factory=set)
     discrepancies: list[str] = field(default_factory=list)
-    verification_complete: bool = False
+    _verification_complete: bool = field(default=False, init=False, repr=False)
     high_risk: bool = False
     events: list[str] = field(default_factory=list)
     verification_authenticator: Callable[[str], bool] | None = field(default=None, repr=False, compare=False)
@@ -47,9 +47,13 @@ class Case:
         self._invalidate_verification("discrepancy_added")
         self.events.append(f"discrepancy:{detail.strip()}")
 
+    @property
+    def verification_complete(self) -> bool:
+        return self._verification_complete
+
     def _invalidate_verification(self, reason: str) -> None:
-        if self.verification_complete:
-            self.verification_complete = False
+        if self._verification_complete:
+            self._verification_complete = False
             self.events.append(f"verification:invalidated:{reason}")
 
     def mark_verified(self, *, verifier_id: str) -> None:
@@ -66,7 +70,7 @@ class Case:
             raise ValueError("cannot mark case verified while required documents are missing")
         if self.discrepancies:
             raise ValueError("cannot mark case verified while discrepancies remain unresolved")
-        self.verification_complete = True
+        self._verification_complete = True
         self.events.append("verification:complete")
 
     @property
