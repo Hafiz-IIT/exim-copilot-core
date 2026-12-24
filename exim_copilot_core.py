@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from collections.abc import Callable
 from enum import Enum
 
 
@@ -20,6 +21,7 @@ class Case:
     verification_complete: bool = False
     high_risk: bool = False
     events: list[str] = field(default_factory=list)
+    verification_authenticator: Callable[[str], bool] | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if not isinstance(self.case_id, str) or not self.case_id.strip():
@@ -50,7 +52,16 @@ class Case:
             self.verification_complete = False
             self.events.append(f"verification:invalidated:{reason}")
 
-    def mark_verified(self) -> None:
+    def mark_verified(self, *, verifier_id: str) -> None:
+        if not isinstance(verifier_id, str) or not verifier_id.strip():
+            raise ValueError("verifier_id must be a non-empty string")
+        if self.verification_authenticator is None:
+            raise PermissionError("no trusted verification authenticator is configured")
+        authenticated = self.verification_authenticator(verifier_id)
+        if type(authenticated) is not bool:
+            raise TypeError("verification_authenticator must return a boolean")
+        if not authenticated:
+            raise PermissionError("reviewer identity was not authenticated")
         if self.missing_documents:
             raise ValueError("cannot mark case verified while required documents are missing")
         if self.discrepancies:
