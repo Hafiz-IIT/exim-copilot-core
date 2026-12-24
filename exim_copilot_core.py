@@ -30,6 +30,23 @@ class Case:
             not isinstance(kind, str) or not kind.strip() for kind in self.required_documents
         ):
             raise ValueError("required_documents must be a set of non-empty strings")
+        if not isinstance(self.received_documents, set) or any(
+            not isinstance(kind, str) or not kind.strip() for kind in self.received_documents
+        ):
+            raise ValueError("received_documents must be a set of non-empty strings")
+        if not isinstance(self.discrepancies, list) or any(
+            not isinstance(item, str) or not item.strip() for item in self.discrepancies
+        ):
+            raise ValueError("discrepancies must be a list of non-empty strings")
+        if not isinstance(self.events, list) or any(not isinstance(item, str) for item in self.events):
+            raise ValueError("events must be a list of strings")
+        if self.verification_authenticator is not None and not callable(self.verification_authenticator):
+            raise ValueError("verification_authenticator must be callable or None")
+        # Detach the case from caller-owned containers supplied at construction.
+        self.required_documents = set(self.required_documents)
+        self.received_documents = set(self.received_documents)
+        self.discrepancies = list(self.discrepancies)
+        self.events = list(self.events)
         if type(self.high_risk) is not bool:
             raise ValueError("high_risk must be a boolean")
 
