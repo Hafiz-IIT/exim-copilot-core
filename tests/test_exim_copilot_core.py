@@ -83,6 +83,11 @@ class CopilotCoreTests(unittest.TestCase):
         with self.assertRaisesRegex(PermissionError, "not authenticated"):
             case.mark_verified(verifier_id="attacker")
 
+    def test_verification_state_cannot_be_set_directly(self):
+        case = make_case("x", {"invoice"})
+        with self.assertRaises(AttributeError):
+            case.verification_complete = True
+
 
 if __name__ == "__main__":
     unittest.main()
