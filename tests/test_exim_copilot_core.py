@@ -3,9 +3,14 @@ import unittest
 from exim_copilot_core import Case, Recommendation
 
 
+def make_case(case_id, required_documents, **kwargs):
+    kwargs.setdefault("verification_authenticator", lambda verifier_id: verifier_id == "reviewer")
+    return Case(case_id, required_documents, **kwargs)
+
+
 class CopilotCoreTests(unittest.TestCase):
     def test_missing_document_asks(self):
-        case = Case("x", {"invoice", "packing_list"})
+        case = make_case("x", {"invoice", "packing_list"})
         case.add_document("invoice")
         self.assertEqual(case.recommend(), Recommendation.ASK)
 
@@ -15,29 +20,29 @@ class CopilotCoreTests(unittest.TestCase):
         self.assertEqual(case.recommend(), Recommendation.VERIFY)
 
     def test_verified_clean_case_acts(self):
-        case = Case("x", {"invoice"})
+        case = make_case("x", {"invoice"})
         case.add_document("invoice")
-        case.mark_verified()
+        case.mark_verified(verifier_id="reviewer")
         self.assertEqual(case.recommend(), Recommendation.ACT)
 
     def test_cannot_mark_verified_with_missing_documents_or_discrepancies(self):
-        missing = Case("x", {"invoice", "packing_list"})
+        missing = make_case("x", {"invoice", "packing_list"})
         missing.add_document("invoice")
         with self.assertRaisesRegex(ValueError, "documents are missing"):
-            missing.mark_verified()
+            missing.mark_verified(verifier_id="reviewer")
 
-        conflict = Case("y", {"invoice"})
+        conflict = make_case("y", {"invoice"})
         conflict.add_document("invoice")
         conflict.add_discrepancy("weight mismatch")
         with self.assertRaisesRegex(ValueError, "discrepancies remain"):
-            conflict.mark_verified()
+            conflict.mark_verified(verifier_id="reviewer")
 
     def test_new_document_invalidates_previous_verification(self):
-        case = Case("x", {"invoice", "packing_list"})
+        case = make_case("x", {"invoice", "packing_list"})
         case.add_document("invoice")
         # Complete the case and verify it, then add a new evidence item.
         case.add_document("packing_list")
-        case.mark_verified()
+        case.mark_verified(verifier_id="reviewer")
         self.assertTrue(case.verification_complete)
         case.add_document("declaration")
         self.assertFalse(case.verification_complete)
@@ -45,9 +50,9 @@ class CopilotCoreTests(unittest.TestCase):
         self.assertIn("verification:invalidated:document_added", case.events)
 
     def test_new_discrepancy_invalidates_previous_verification(self):
-        case = Case("x", {"invoice"})
+        case = make_case("x", {"invoice"})
         case.add_document("invoice")
-        case.mark_verified()
+        case.mark_verified(verifier_id="reviewer")
         case.add_discrepancy("weight mismatch")
         self.assertFalse(case.verification_complete)
         self.assertEqual(case.recommend(), Recommendation.VERIFY)
@@ -65,6 +70,23 @@ class CopilotCoreTests(unittest.TestCase):
         case.add_document("invoice")
         case.add_discrepancy("weight mismatch")
         self.assertEqual(case.recommend(), Recommendation.ESCALATE)
+
+    def test_verification_fails_closed_without_authenticator(self):
+        case = Case("x", {"invoice"})
+        case.add_document("invoice")
+        with self.assertRaisesRegex(PermissionError, "no trusted verification authenticator"):
+            case.mark_verified(verifier_id="reviewer")
+
+    def test_verification_rejects_untrusted_reviewer(self):
+        case = Case("x", {"invoice"}, verification_authenticator=lambda verifier_id: False)
+        case.add_document("invoice")
+        with self.assertRaisesRegex(PermissionError, "not authenticated"):
+            case.mark_verified(verifier_id="attacker")
+
+    def test_verification_state_cannot_be_set_directly(self):
+        case = make_case("x", {"invoice"})
+        with self.assertRaises(AttributeError):
+            case.verification_complete = True
 
 
 if __name__ == "__main__":
