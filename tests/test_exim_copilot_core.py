@@ -3,6 +3,11 @@ import unittest
 from exim_copilot_core import Case, Recommendation
 
 
+def make_case(case_id, required_documents, **kwargs):
+    kwargs.setdefault("verification_authenticator", lambda verifier_id: verifier_id == "reviewer")
+    return make_case(case_id, required_documents, **kwargs)
+
+
 class CopilotCoreTests(unittest.TestCase):
     def test_missing_document_asks(self):
         case = Case("x", {"invoice", "packing_list"})
@@ -17,20 +22,20 @@ class CopilotCoreTests(unittest.TestCase):
     def test_verified_clean_case_acts(self):
         case = Case("x", {"invoice"})
         case.add_document("invoice")
-        case.mark_verified()
+        case.mark_verified(verifier_id="reviewer")
         self.assertEqual(case.recommend(), Recommendation.ACT)
 
     def test_cannot_mark_verified_with_missing_documents_or_discrepancies(self):
         missing = Case("x", {"invoice", "packing_list"})
         missing.add_document("invoice")
         with self.assertRaisesRegex(ValueError, "documents are missing"):
-            missing.mark_verified()
+            missing.mark_verified(verifier_id="reviewer")
 
         conflict = Case("y", {"invoice"})
         conflict.add_document("invoice")
         conflict.add_discrepancy("weight mismatch")
         with self.assertRaisesRegex(ValueError, "discrepancies remain"):
-            conflict.mark_verified()
+            conflict.mark_verified(verifier_id="reviewer")
 
     def test_new_document_invalidates_previous_verification(self):
         case = Case("x", {"invoice", "packing_list"})
@@ -65,6 +70,18 @@ class CopilotCoreTests(unittest.TestCase):
         case.add_document("invoice")
         case.add_discrepancy("weight mismatch")
         self.assertEqual(case.recommend(), Recommendation.ESCALATE)
+
+    def test_verification_fails_closed_without_authenticator(self):
+        case = Case("x", {"invoice"})
+        case.add_document("invoice")
+        with self.assertRaisesRegex(PermissionError, "no trusted verification authenticator"):
+            case.mark_verified(verifier_id="reviewer")
+
+    def test_verification_rejects_untrusted_reviewer(self):
+        case = Case("x", {"invoice"}, verification_authenticator=lambda verifier_id: False)
+        case.add_document("invoice")
+        with self.assertRaisesRegex(PermissionError, "not authenticated"):
+            case.mark_verified(verifier_id="attacker")
 
 
 if __name__ == "__main__":
