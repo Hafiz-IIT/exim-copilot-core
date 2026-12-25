@@ -34,7 +34,8 @@ class CaseStore:
                 discrepancies TEXT NOT NULL,
                 high_risk INTEGER NOT NULL CHECK (high_risk IN (0, 1)),
                 verification_complete INTEGER NOT NULL CHECK (verification_complete IN (0, 1)),
-                updated_at REAL NOT NULL
+                updated_at REAL NOT NULL,
+                snapshot_sha256 TEXT
             );
             CREATE TABLE IF NOT EXISTS case_events (
                 case_id TEXT NOT NULL REFERENCES cases(case_id) ON DELETE CASCADE,
@@ -46,7 +47,38 @@ class CaseStore:
                 PRIMARY KEY (case_id, sequence)
             );
         """)
+        columns = {row["name"] for row in self.db.execute("PRAGMA table_info(cases)")}
+        if "snapshot_sha256" not in columns:
+            self.db.execute("ALTER TABLE cases ADD COLUMN snapshot_sha256 TEXT")
+        for row in self.db.execute("SELECT * FROM cases WHERE snapshot_sha256 IS NULL").fetchall():
+            snapshot = self._snapshot_payload(row)
+            self.db.execute(
+                "UPDATE cases SET snapshot_sha256 = ? WHERE case_id = ?",
+                (self._digest(snapshot), row["case_id"]),
+            )
         self.db.commit()
+
+    @staticmethod
+    def _snapshot_payload(row_or_case) -> dict:
+        if isinstance(row_or_case, sqlite3.Row):
+            return {
+                "case_id": row_or_case["case_id"],
+                "required_documents": json.loads(row_or_case["required_documents"]),
+                "received_documents": json.loads(row_or_case["received_documents"]),
+                "discrepancies": json.loads(row_or_case["discrepancies"]),
+                "high_risk": bool(row_or_case["high_risk"]),
+                "verification_complete": bool(row_or_case["verification_complete"]),
+                "updated_at": float(row_or_case["updated_at"]),
+            }
+        return {
+            "case_id": row_or_case.case_id,
+            "required_documents": sorted(row_or_case.required_documents),
+            "received_documents": sorted(row_or_case.received_documents),
+            "discrepancies": list(row_or_case.discrepancies),
+            "high_risk": row_or_case.high_risk,
+            "verification_complete": row_or_case.verification_complete,
+            "updated_at": float(row_or_case.updated_at),
+        }
 
     @staticmethod
     def _digest(event: dict) -> str:
@@ -101,20 +133,31 @@ class CaseStore:
         required = json.dumps(sorted(case.required_documents), ensure_ascii=False)
         received = json.dumps(sorted(case.received_documents), ensure_ascii=False)
         discrepancies = json.dumps(case.discrepancies, ensure_ascii=False)
+        snapshot_payload = {
+            "case_id": case_id,
+            "required_documents": sorted(case.required_documents),
+            "received_documents": sorted(case.received_documents),
+            "discrepancies": list(case.discrepancies),
+            "high_risk": case.high_risk,
+            "verification_complete": case.verification_complete,
+            "updated_at": float(timestamp),
+        }
+        snapshot_digest = self._digest(snapshot_payload)
         with self.db:
             self.db.execute(
                 """INSERT INTO cases(case_id, required_documents, received_documents,
-                   discrepancies, high_risk, verification_complete, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?)
+                   discrepancies, high_risk, verification_complete, updated_at, snapshot_sha256)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT(case_id) DO UPDATE SET
                      required_documents=excluded.required_documents,
                      received_documents=excluded.received_documents,
                      discrepancies=excluded.discrepancies,
                      high_risk=excluded.high_risk,
                      verification_complete=excluded.verification_complete,
-                     updated_at=excluded.updated_at""",
+                     updated_at=excluded.updated_at,
+                     snapshot_sha256=excluded.snapshot_sha256""",
                 (case_id, required, received, discrepancies, int(case.high_risk),
-                 int(case.verification_complete), float(timestamp)),
+                 int(case.verification_complete), float(timestamp), snapshot_digest),
             )
             previous_row = self.db.execute(
                 "SELECT event_hash FROM case_events WHERE case_id = ? ORDER BY sequence DESC LIMIT 1",
@@ -143,6 +186,11 @@ class CaseStore:
         row = self.db.execute("SELECT * FROM cases WHERE case_id = ?", (case_id,)).fetchone()
         if row is None:
             raise KeyError(case_id)
+        expected_snapshot = self._digest(self._snapshot_payload(row))
+        if not isinstance(row["snapshot_sha256"], str) or not hmac.compare_digest(
+            row["snapshot_sha256"], expected_snapshot
+        ):
+            raise ValueError("case snapshot failed integrity verification")
         chain = self.verify_event_chain(case_id)
         if not chain["valid"]:
             raise ValueError("case event history failed integrity verification")
