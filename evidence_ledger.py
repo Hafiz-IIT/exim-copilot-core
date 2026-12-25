@@ -67,12 +67,17 @@ def reconcile_field(records: list[FieldEvidence], field_name: str) -> dict[str, 
     if len(case_ids) != 1:
         raise ValueError("cannot reconcile evidence from multiple cases")
     by_source: dict[str, set[str]] = {}
+    hashes_by_document: dict[str, set[str]] = {}
     for item in selected:
         by_source.setdefault(item.source_sha256, set()).add(_normalized(field_name, item.value))
+        hashes_by_document.setdefault(item.document_id, set()).add(item.source_sha256)
     values = sorted({value for group in by_source.values() for value in group})
     unique_sources = len(by_source)
-    unique_documents = len({item.document_id for item in selected})
-    if any(len(group) > 1 for group in by_source.values()):
+    unique_documents = len(hashes_by_document)
+    document_version_ambiguity = any(len(hashes) > 1 for hashes in hashes_by_document.values())
+    if document_version_ambiguity:
+        status = "DOCUMENT_VERSION_AMBIGUITY"
+    elif any(len(group) > 1 for group in by_source.values()):
         status = "INTRA_SOURCE_AMBIGUITY"
     elif len(values) > 1 and unique_sources > 1:
         status = "CONFLICT"
@@ -111,7 +116,7 @@ def reconcile_case(records: list[FieldEvidence]) -> dict[str, Any]:
         raise ValueError("records must belong to one case")
     fields = sorted({item.field_name for item in records})
     comparisons = {name: reconcile_field(records, name) for name in fields}
-    conflict_states = {"CONFLICT", "INTRA_SOURCE_AMBIGUITY"}
+    conflict_states = {"CONFLICT", "INTRA_SOURCE_AMBIGUITY", "DOCUMENT_VERSION_AMBIGUITY"}
     status = "CONFLICTS_PRESENT" if any(
         item["status"] in conflict_states for item in comparisons.values()
     ) else "REVIEW_REQUIRED"
@@ -123,6 +128,7 @@ def reconcile_case(records: list[FieldEvidence]) -> dict[str, Any]:
         "limitations": [
             "This ledger does not authenticate who created or reviewed a document.",
             "Distinct file hashes do not establish independent origins.",
+            "Multiple hashes under one document ID are treated as version ambiguity, not independent support.",
             "Agreement does not establish that source documents are truthful.",
             "No extraction confidence value is treated as calibrated.",
         ],
