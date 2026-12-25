@@ -11,4 +11,4 @@ license={text="MIT"}
 authors=[{name="Syed Hafiz Ali"}]
 
 [tool.setuptools]
-py-modules=["exim_copilot_core", "role_policy"]
+py-modules=["exim_copilot_core", "role_policy", "evidence_ledger"]
