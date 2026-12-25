@@ -38,6 +38,16 @@ class EvidenceLedgerTests(unittest.TestCase):
                                   record("e2", "invoice", self.A, "61000")], "net_weight_kg")
         self.assertEqual(result["status"], "INTRA_SOURCE_AMBIGUITY")
 
+    def test_multiple_hashes_for_one_document_are_not_independent_support(self):
+        result = reconcile_field(
+            [record("e1", "invoice", self.A, "60000"),
+             record("e2", "invoice", self.B, "60000")],
+            "net_weight_kg",
+        )
+        self.assertEqual(result["status"], "DOCUMENT_VERSION_AMBIGUITY")
+        self.assertEqual(result["document_count"], 1)
+        self.assertEqual(result["distinct_source_count"], 2)
+
     def test_single_source_is_insufficient_coverage(self):
         result = reconcile_field([record("e1", "invoice", self.A, "60000")], "net_weight_kg")
         self.assertEqual(result["status"], "INSUFFICIENT_COVERAGE")
