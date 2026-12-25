@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-import hashlib
 import re
 from typing import Any
 
@@ -112,9 +111,10 @@ def reconcile_case(records: list[FieldEvidence]) -> dict[str, Any]:
         raise ValueError("records must belong to one case")
     fields = sorted({item.field_name for item in records})
     comparisons = {name: reconcile_field(records, name) for name in fields}
-    blocking = {"CONFLICT", "INTRA_SOURCE_AMBIGUITY", "DUPLICATE_SOURCE",
-                "INSUFFICIENT_COVERAGE", "MISSING"}
-    status = "REVIEW_REQUIRED" if any(item["status"] in blocking for item in comparisons.values()) else "REVIEW_REQUIRED"
+    conflict_states = {"CONFLICT", "INTRA_SOURCE_AMBIGUITY"}
+    status = "CONFLICTS_PRESENT" if any(
+        item["status"] in conflict_states for item in comparisons.values()
+    ) else "REVIEW_REQUIRED"
     return {
         "case_id": next(iter(case_ids), None),
         "field_comparisons": comparisons,
