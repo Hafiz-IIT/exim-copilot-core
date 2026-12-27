@@ -36,6 +36,27 @@ class CaseStoreTests(unittest.TestCase):
         self.store.save_case(restored, now=101.0)
         self.assertTrue(self.store.verify_event_chain("case-1")["valid"])
 
+    def test_discrepancy_resolution_event_survives_round_trip_and_requires_reverification(self):
+        case = Case(
+            "case-resolution", {"invoice"},
+            verification_authenticator=lambda verifier: verifier == "reviewer",
+        )
+        case.add_document("invoice")
+        case.add_discrepancy("weight mismatch")
+        case.resolve_discrepancy("weight mismatch", resolver_id="reviewer")
+        case.mark_verified(verifier_id="reviewer")
+        self.store.save_case(case, now=100.0)
+        restored = self.store.load_case(
+            "case-resolution",
+            verification_authenticator=lambda verifier: verifier == "reviewer",
+        )
+        self.assertEqual(restored.discrepancies, [])
+        self.assertIn("discrepancy:resolved:weight mismatch:by:reviewer", restored.events)
+        self.assertFalse(restored.verification_complete)
+        restored.mark_verified(verifier_id="reviewer")
+        self.assertEqual(restored.recommend(), Recommendation.ACT)
+        self.assertTrue(self.store.verify_event_chain("case-resolution")["valid"])
+
     def test_tampered_event_blocks_load(self):
         case = Case("case-2", {"invoice"})
         case.add_document("invoice")
