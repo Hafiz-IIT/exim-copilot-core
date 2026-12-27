@@ -44,7 +44,9 @@ The second-stage `role_policy.py` layer separates authority for traders, brokers
 
 - case state model
 - required-document tracking
-- discrepancy registry
+- discrepancy registry with authenticated reviewer-only resolution
+- re-verification after discrepancy resolution
+- field-level provenance ledger and conservative reconciliation
 - verification state
 - role-based permissions
 - explicit action states
