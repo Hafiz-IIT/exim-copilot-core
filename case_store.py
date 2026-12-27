@@ -119,6 +119,15 @@ class CaseStore:
         if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)) or not math.isfinite(timestamp):
             raise ValueError("now must be a finite timestamp")
         case_id = case.case_id
+        stored_case = self.db.execute(
+            "SELECT * FROM cases WHERE case_id = ?", (case_id,)
+        ).fetchone()
+        if stored_case is not None:
+            expected_snapshot = self._digest(self._snapshot_payload(stored_case))
+            if not isinstance(stored_case["snapshot_sha256"], str) or not hmac.compare_digest(
+                stored_case["snapshot_sha256"], expected_snapshot
+            ):
+                raise ValueError("persisted case snapshot is invalid; refusing to overwrite")
         existing = self.db.execute(
             "SELECT sequence, event FROM case_events WHERE case_id = ? ORDER BY sequence",
             (case_id,),
