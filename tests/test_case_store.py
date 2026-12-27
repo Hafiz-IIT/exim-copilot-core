@@ -85,6 +85,19 @@ class CaseStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "event history"):
             self.store.save_case(case, now=101.0)
 
+    def test_tampered_snapshot_cannot_be_overwritten_by_save(self):
+        case = Case("case-6", {"invoice"})
+        case.add_document("invoice")
+        self.store.save_case(case, now=100.0)
+        self.store.db.execute(
+            "UPDATE cases SET received_documents = '[]' WHERE case_id = 'case-6'"
+        )
+        case.add_discrepancy("weight mismatch")
+        with self.assertRaisesRegex(ValueError, "refusing to overwrite"):
+            self.store.save_case(case, now=101.0)
+        with self.assertRaisesRegex(ValueError, "snapshot"):
+            self.store.load_case("case-6")
+
     def test_new_events_append_and_invalid_timestamps_are_rejected(self):
         case = Case("case-5", {"invoice"})
         case.add_document("invoice")
