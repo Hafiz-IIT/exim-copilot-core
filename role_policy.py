@@ -20,7 +20,7 @@ PERMISSIONS = {
     Role.BROKER: {"upload_document", "record_discrepancy"},
     Role.FREIGHT_FORWARDER: {"upload_document"},
     Role.LOGISTICS_OPERATOR: {"upload_document"},
-    Role.REVIEWER: {"upload_document", "record_discrepancy", "mark_verified"},
+    Role.REVIEWER: {"upload_document", "record_discrepancy", "resolve_discrepancy", "mark_verified"},
 }
 
 
@@ -76,6 +76,11 @@ class WorkflowService:
         role = self._require_principal(principal_id, "record_discrepancy")
         self.case.add_discrepancy(detail)
         self.case.events.append(f"actor:{principal_id}:{role.value}:record_discrepancy")
+
+    def resolve_discrepancy(self, principal_id: str, detail: str) -> None:
+        role = self._require_principal(principal_id, "resolve_discrepancy")
+        self.case.resolve_discrepancy(detail, resolver_id=principal_id)
+        self.case.events.append(f"actor:{principal_id}:{role.value}:resolve_discrepancy")
 
     def mark_verified(self, principal_id: str) -> None:
         role = self._require_principal(principal_id, "mark_verified")
