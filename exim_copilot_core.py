@@ -64,6 +64,26 @@ class Case:
         self._invalidate_verification("discrepancy_added")
         self.events.append(f"discrepancy:{detail.strip()}")
 
+    def resolve_discrepancy(self, detail: str, *, resolver_id: str) -> None:
+        if not isinstance(detail, str) or not detail.strip():
+            raise ValueError("discrepancy detail must be a non-empty string")
+        if not isinstance(resolver_id, str) or not resolver_id.strip():
+            raise ValueError("resolver_id must be a non-empty string")
+        if self.verification_authenticator is None:
+            raise PermissionError("no trusted verification authenticator is configured")
+        authenticated = self.verification_authenticator(resolver_id)
+        if type(authenticated) is not bool:
+            raise TypeError("verification_authenticator must return a boolean")
+        if not authenticated:
+            raise PermissionError("reviewer identity was not authenticated")
+        normalized = detail.strip()
+        try:
+            index = self.discrepancies.index(normalized)
+        except ValueError as exc:
+            raise ValueError("discrepancy is not open on this case") from exc
+        self.discrepancies.pop(index)
+        self.events.append(f"discrepancy:resolved:{normalized}:by:{resolver_id.strip()}")
+
     @property
     def verification_complete(self) -> bool:
         return self._verification_complete
