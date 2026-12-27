@@ -58,6 +58,21 @@ class CopilotCoreTests(unittest.TestCase):
         self.assertEqual(case.recommend(), Recommendation.VERIFY)
         self.assertIn("verification:invalidated:discrepancy_added", case.events)
 
+    def test_discrepancy_resolution_requires_authenticated_reviewer_and_is_audited(self):
+        case = make_case("x", {"invoice"})
+        case.add_document("invoice")
+        case.add_discrepancy("weight mismatch")
+        with self.assertRaisesRegex(PermissionError, "not authenticated"):
+            case.resolve_discrepancy("weight mismatch", resolver_id="attacker")
+        with self.assertRaisesRegex(ValueError, "not open"):
+            case.resolve_discrepancy("missing discrepancy", resolver_id="reviewer")
+        case.resolve_discrepancy("weight mismatch", resolver_id="reviewer")
+        self.assertEqual(case.discrepancies, [])
+        self.assertIn("discrepancy:resolved:weight mismatch:by:reviewer", case.events)
+        self.assertFalse(case.verification_complete)
+        case.mark_verified(verifier_id="reviewer")
+        self.assertEqual(case.recommend(), Recommendation.ACT)
+
     def test_invalid_case_and_document_values_are_rejected(self):
         with self.assertRaises(ValueError):
             Case(" ", {"invoice"})
