@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+import math
 import re
 from typing import Any
 
@@ -40,8 +41,8 @@ class FieldEvidence:
         if confidence is not None:
             if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
                 raise ValueError("extraction_confidence must be numeric or None")
-            if not 0.0 <= float(confidence) <= 1.0:
-                raise ValueError("extraction_confidence must be between 0 and 1")
+            if not math.isfinite(float(confidence)) or not 0.0 <= float(confidence) <= 1.0:
+                raise ValueError("extraction_confidence must be finite and between 0 and 1")
 
 
 def _normalized(field_name: str, value: str) -> str:
