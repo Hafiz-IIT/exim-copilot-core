@@ -13,7 +13,7 @@ python exim_copilot_cli.py --input examples/synthetic-weight-mismatch.json --out
 python -m unittest discover -s tests -v
 ```
 
-The sample intentionally contains a medium-severity gross-weight mismatch and should return `VERIFY`. It is synthetic and not a real shipment record.
+The runnable sample intentionally contains a medium-severity gross-weight mismatch and should return `VERIFY`. It is synthetic and not a real shipment record. `examples/illustrative-agent-report.json` is a separate illustrative narrative output, not CLI input.
 
 For standard input/output:
 
