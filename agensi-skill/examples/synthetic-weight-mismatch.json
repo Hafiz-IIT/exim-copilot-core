@@ -1,31 +1,25 @@
 {
-  "case_id": "synthetic-weight-mismatch-001",
-  "notice": "Illustrative synthetic data only. Not a real shipment, customer, declaration, or customs record.",
-  "expected_documents": ["commercial_invoice", "packing_list"],
+  "case_id": "SYNTH-WEIGHT-001",
+  "required_documents": ["commercial_invoice", "packing_list"],
+  "high_risk": false,
   "evidence": [
     {
-      "evidence_id": "ev-invoice-001",
+      "evidence_id": "INV-001",
       "document_type": "commercial_invoice",
-      "source_label": "synthetic commercial invoice",
-      "fields": {"gross_weight_kg": 1250.0, "currency": "USD"}
+      "source_label": "Synthetic commercial invoice"
     },
     {
-      "evidence_id": "ev-packing-001",
+      "evidence_id": "PL-001",
       "document_type": "packing_list",
-      "source_label": "synthetic packing list",
-      "fields": {"gross_weight_kg": 1280.0, "currency": "USD"}
+      "source_label": "Synthetic packing list"
     }
   ],
-  "illustrative_finding": {
-    "field": "gross_weight_kg",
-    "observed_values": {
-      "commercial_invoice": 1250.0,
-      "packing_list": 1280.0
-    },
-    "difference_kg": 30.0,
-    "evidence_ids": ["ev-invoice-001", "ev-packing-001"],
-    "status": "unresolved",
-    "recommended_next_step": "VERIFY",
-    "note": "This is an observed inconsistency, not proof that either source is correct. Confirm against the authoritative source and applicable process."
-  }
+  "discrepancies": [
+    {
+      "discrepancy_id": "DISC-001",
+      "detail": "Gross weight differs: invoice states 1250 kg; packing list states 1280 kg (30 kg difference).",
+      "evidence_refs": ["INV-001", "PL-001"],
+      "severity": "medium"
+    }
+  ]
 }
