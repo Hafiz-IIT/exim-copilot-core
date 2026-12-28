@@ -96,16 +96,7 @@ Allowed top-level fields: `case_id`, `required_documents`, `high_risk`, `evidenc
 
 Evidence fields: `evidence_id`, `document_type`, `source_label`, optional `content_fingerprint`.
 
-Discrepancy fields: `discrepancy_id`, `detail`, `evidence_refs`, `severity` (`low`, `medium`, `high`, or `critical`), optional `resolution`. A resolution must contain a named human `reviewer` and a substantive `note`; include it only when the user has explicitly supplied that human-reviewed resolution. Do not use a resolution field to hide an unresolved concern.
-
-Optional reviewer attestation:
-```json
-"reviewer_attestation": {
-  "reviewer": "Name supplied by the user",
-  "confirm_reviewed_current_evidence": true
-}
-```
-Include this only after explicit confirmation from the user that the named human reviewer reviewed the current evidence and findings. The engine records the assertion but cannot authenticate the person.
+Discrepancy fields: `discrepancy_id`, `detail`, `evidence_refs`, and `severity` (`low`, `medium`, `high`, or `critical`). The CLI deliberately does not accept caller-supplied resolution or reviewer-attestation fields. This prevents an agent from self-asserting that a discrepancy was resolved or a human reviewer approved the case.
 
 ### 5. Run the deterministic engine
 
@@ -128,7 +119,7 @@ If the command exits non-zero, report the validation error and correct the input
 - **ASK** — one or more configured required document types are missing.
 - **VERIFY** — evidence is present but there are unresolved discrepancies or no current human reviewer attestation.
 - **ESCALATE** — an open high/critical discrepancy exists, or a high-risk case has an open discrepancy.
-- **ACT** — all configured required document types are present, no discrepancy remains open, and the current state has a reviewer attestation. ACT means eligible for the next separately authorized step only; it is not an execution instruction or permission to act externally.
+- **ACT** — the core can return this only when a host application injects a trusted reviewer authenticator and that authenticated reviewer verifies the current complete case. The bundled CLI has no identity provider and therefore fails closed at VERIFY; it cannot return ACT. ACT is never an execution instruction or permission to act externally.
 
 The deterministic engine does not determine whether the user's required-document checklist is legally complete. The user must define the review scope.
 
@@ -166,6 +157,6 @@ Preserve the JSON output as the machine-readable evidence packet. Do not modify 
 - No OCR, PDF parsing, image extraction, customs/ICEGATE/DGFT/carrier/bank integration, or live regulatory lookup.
 - No durable database, authenticated identity, external tamper-proof audit service, or independent source-authenticity verification.
 - Agent field extraction and semantic comparison can still be wrong; the engine validates the supplied structured findings, not the truth of the underlying documents.
-- Human reviewer names and attestations are caller-provided assertions, not identity proof.
+- The bundled CLI has no identity provider and cannot verify a human reviewer. A host integration must inject a trusted authenticator before the core can return ACT.
 - The hash-linked event chain detects accidental or unsophisticated modification within the returned packet; it is not a cryptographically signed or externally anchored audit log.
 - This is a prototype for decision support, not legal, customs, tax, financial, or compliance advice.
