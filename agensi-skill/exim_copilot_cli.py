@@ -11,9 +11,9 @@ from typing import Any
 from exim_copilot_core import Case, CaseValidationError, VerificationError
 
 MAX_INPUT_BYTES = 1_000_000
-TOP_LEVEL_KEYS = {"case_id", "required_documents", "high_risk", "evidence", "discrepancies", "reviewer_attestation"}
+TOP_LEVEL_KEYS = {"case_id", "required_documents", "high_risk", "evidence", "discrepancies"}
 EVIDENCE_KEYS = {"evidence_id", "document_type", "source_label", "content_fingerprint"}
-DISCREPANCY_KEYS = {"discrepancy_id", "detail", "evidence_refs", "severity", "resolution"}
+DISCREPANCY_KEYS = {"discrepancy_id", "detail", "evidence_refs", "severity"}
 ATTESTATION_KEYS = {"reviewer", "confirm_reviewed_current_evidence"}
 
 
@@ -80,28 +80,7 @@ def build_packet(data: Any) -> dict[str, Any]:
             severity=row.get("severity", "medium"),
             actor="agent_analysis",
         )
-        resolution = row.get("resolution")
-        if resolution is not None:
-            resolution_obj = _object(resolution, f"discrepancies[{index}].resolution", {"reviewer", "note"})
-            reviewer = resolution_obj.get("reviewer")
-            if not isinstance(reviewer, str) or not reviewer.strip():
-                raise ValueError(f"discrepancies[{index}].resolution.reviewer must be a non-empty string")
-            case.resolve_discrepancy(
-                discrepancy_id,
-                resolution_note=resolution_obj.get("note"),
-                actor=reviewer,
-            )
 
-    attestation = obj.get("reviewer_attestation")
-    if attestation is not None:
-        attestation = _object(attestation, "reviewer_attestation", ATTESTATION_KEYS)
-        reviewer = attestation.get("reviewer")
-        confirmed = attestation.get("confirm_reviewed_current_evidence")
-        if not isinstance(reviewer, str) or not reviewer.strip():
-            raise ValueError("reviewer_attestation.reviewer must be a non-empty string")
-        if confirmed is not True:
-            raise ValueError("reviewer attestation requires confirm_reviewed_current_evidence: true")
-        case.mark_verified(reviewer)
 
     packet = case.evidence_packet()
     packet["schema_version"] = "1.0"
@@ -109,8 +88,8 @@ def build_packet(data: Any) -> dict[str, Any]:
     packet["limitations"] = [
         "Source labels and fingerprints do not establish document authenticity.",
         "The engine validates supplied records; it does not extract or independently verify document contents.",
-        "Reviewer names are assertions supplied by the caller, not authenticated identities.",
-        "ACT means eligible for the next separately authorized step; it does not execute or authorize external actions.",
+        "The CLI has no identity provider and therefore cannot mark a case human-verified or return ACT.",
+        "ACT is available only to a host integration that injects a trusted reviewer authenticator; it never executes external actions.",
     ]
     return packet
 
