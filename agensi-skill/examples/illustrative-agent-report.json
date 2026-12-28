@@ -1,0 +1,63 @@
+{
+  "case_id": "synthetic-demo-001",
+  "notice": "Fully synthetic example. Not based on a real shipment or customer.",
+  "expected_documents": [
+    "commercial_invoice",
+    "packing_list"
+  ],
+  "sources": [
+    {
+      "evidence_id": "INV-001",
+      "document_type": "commercial_invoice",
+      "source_label": "synthetic invoice",
+      "fields": {
+        "invoice_number": "SYN-001",
+        "gross_weight_kg": 1200,
+        "package_count": 40
+      }
+    },
+    {
+      "evidence_id": "PL-001",
+      "document_type": "packing_list",
+      "source_label": "synthetic packing list",
+      "fields": {
+        "invoice_number": "SYN-001",
+        "gross_weight_kg": 1180,
+        "package_count": 40
+      }
+    }
+  ],
+  "illustrative_agent_review": {
+    "observed": [
+      "Invoice and packing list both state invoice number SYN-001.",
+      "Package count is 40 in both supplied sources.",
+      "Gross weight differs: invoice 1200 kg; packing list 1180 kg."
+    ],
+    "derived": [
+      {
+        "field": "gross_weight_kg",
+        "difference_kg": 20,
+        "method": "invoice value minus packing-list value"
+      }
+    ],
+    "unverified": [
+      "Source authenticity, measurement basis, tolerance, and the correct value are not established."
+    ],
+    "missing": [],
+    "findings": [
+      {
+        "finding_id": "F-001",
+        "severity": "medium",
+        "evidence_refs": [
+          "INV-001",
+          "PL-001"
+        ],
+        "status": "open",
+        "description": "Gross-weight mismatch between supplied records."
+      }
+    ],
+    "recommendation": "VERIFY",
+    "next_step": "Ask an authorized reviewer to reconcile the weight and document supporting evidence before any downstream action.",
+    "limitations": "Illustrative agent report, not generated automatically by the deterministic core; not customs, legal, compliance, or shipment-clearance advice."
+  }
+}
