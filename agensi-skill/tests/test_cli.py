@@ -35,7 +35,7 @@ class CliTests(unittest.TestCase):
         }]
         packet = build_packet(data)
         self.assertEqual(packet["recommendation"], "VERIFY")
-        self.assertEqual(packet["discrepancies"][0]["evidence_refs"], ["INV-1", "PL-1"])
+        self.assertEqual(packet["discrepancies"][0]["evidence_refs"], ("INV-1", "PL-1"))
 
     def test_high_severity_mismatch_escalates(self):
         data = clean_case()
