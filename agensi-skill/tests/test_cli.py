@@ -1,8 +1,7 @@
-import json
 import unittest
 
 from exim_copilot_cli import _reject_duplicate_keys, build_packet
-from exim_copilot_core import CaseValidationError, VerificationError
+from exim_copilot_core import CaseValidationError
 
 
 def clean_case():
@@ -46,40 +45,30 @@ class CliTests(unittest.TestCase):
         }]
         self.assertEqual(build_packet(data)["recommendation"], "ESCALATE")
 
-    def test_verified_clean_case_is_act_eligible(self):
-        data = clean_case()
-        data["reviewer_attestation"] = {
-            "reviewer": "Human reviewer",
-            "confirm_reviewed_current_evidence": True,
-        }
-        packet = build_packet(data)
-        self.assertEqual(packet["recommendation"], "ACT")
-        self.assertTrue(packet["verification_current"])
+    def test_complete_clean_cli_case_still_requires_host_verification(self):
+        packet = build_packet(clean_case())
+        self.assertEqual(packet["recommendation"], "VERIFY")
+        self.assertFalse(packet["verification_current"])
+        self.assertTrue(any("no identity provider" in item for item in packet["limitations"]))
 
-    def test_attestation_cannot_bypass_open_discrepancy(self):
+    def test_caller_cannot_inject_reviewer_attestation(self):
         data = clean_case()
-        data["discrepancies"] = [{
-            "detail": "Weight mismatch",
-            "evidence_refs": ["INV-1", "PL-1"],
-        }]
         data["reviewer_attestation"] = {
-            "reviewer": "Human reviewer",
+            "reviewer": "Made-up reviewer",
             "confirm_reviewed_current_evidence": True,
         }
-        with self.assertRaises(VerificationError):
+        with self.assertRaises(ValueError):
             build_packet(data)
 
-    def test_explicit_resolution_requires_reviewer_and_note(self):
+    def test_resolution_cannot_be_self_asserted_through_cli(self):
         data = clean_case()
         data["discrepancies"] = [{
-            "discrepancy_id": "D-1",
-            "detail": "Weight mismatch",
-            "evidence_refs": ["INV-1", "PL-1"],
-            "resolution": {"reviewer": "Human reviewer", "note": "Checked against corrected source"},
+            "detail": "Mismatch",
+            "evidence_refs": ["INV-1"],
+            "resolution": {"reviewer": "Made-up reviewer", "note": "resolved"},
         }]
-        packet = build_packet(data)
-        self.assertTrue(packet["discrepancies"][0]["resolved"])
-        self.assertEqual(packet["recommendation"], "VERIFY")
+        with self.assertRaises(ValueError):
+            build_packet(data)
 
     def test_unknown_evidence_reference_rejected(self):
         data = clean_case()
@@ -103,15 +92,6 @@ class CliTests(unittest.TestCase):
     def test_duplicate_json_keys_rejected(self):
         with self.assertRaises(ValueError):
             _reject_duplicate_keys([("case_id", "one"), ("case_id", "two")])
-
-    def test_invalid_attestation_rejected(self):
-        data = clean_case()
-        data["reviewer_attestation"] = {
-            "reviewer": "Agent",
-            "confirm_reviewed_current_evidence": "yes",
-        }
-        with self.assertRaises(ValueError):
-            build_packet(data)
 
 
 if __name__ == "__main__":
