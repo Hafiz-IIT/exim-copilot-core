@@ -72,9 +72,10 @@ def build_packet(data: Any) -> dict[str, Any]:
     for index, raw in enumerate(discrepancy_rows):
         row = _object(raw, f"discrepancies[{index}]", DISCREPANCY_KEYS)
         refs = _string_list(row.get("evidence_refs", []), f"discrepancies[{index}].evidence_refs")
+        discrepancy_id = row.get("discrepancy_id") or f"discrepancy-{index + 1}"
         case.add_discrepancy(
             row.get("detail"),
-            discrepancy_id=row.get("discrepancy_id"),
+            discrepancy_id=discrepancy_id,
             evidence_refs=tuple(refs),
             severity=row.get("severity", "medium"),
             actor="agent_analysis",
@@ -86,7 +87,7 @@ def build_packet(data: Any) -> dict[str, Any]:
             if not isinstance(reviewer, str) or not reviewer.strip():
                 raise ValueError(f"discrepancies[{index}].resolution.reviewer must be a non-empty string")
             case.resolve_discrepancy(
-                case.discrepancies.keys().__iter__().__next__() if False else row.get("discrepancy_id", f"discrepancy-{index + 1}"),
+                discrepancy_id,
                 resolution_note=resolution_obj.get("note"),
                 actor=reviewer,
             )
