@@ -36,7 +36,7 @@ The CLI accepts UTF-8 JSON up to 1 MB, rejects duplicate JSON keys and unknown s
 ## Recommendation semantics
 
 - `ASK`: required document types are missing.
-- `VERIFY`: unresolved discrepancies remain or no current reviewer attestation exists.
+- `VERIFY`: unresolved discrepancies remain, or the standalone CLI cannot establish authenticated human verification. It deliberately fails closed at VERIFY even for a clean complete case.
 - `ESCALATE`: a high/critical discrepancy exists, or a high-risk case has an open discrepancy.
 - `ACT`: only a host integration with a trusted reviewer authenticator can produce this after authenticated verification. The bundled CLI has no identity provider and fails closed at `VERIFY`; it cannot return `ACT`.
 
