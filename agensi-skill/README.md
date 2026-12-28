@@ -38,10 +38,10 @@ The CLI accepts UTF-8 JSON up to 1 MB, rejects duplicate JSON keys and unknown s
 - `ASK`: required document types are missing.
 - `VERIFY`: unresolved discrepancies remain or no current reviewer attestation exists.
 - `ESCALATE`: a high/critical discrepancy exists, or a high-risk case has an open discrepancy.
-- `ACT`: configured required documents are present, discrepancies are resolved, and a reviewer attestation is recorded. ACT means eligible for a separately authorized next step—not permission to execute it.
+- `ACT`: only a host integration with a trusted reviewer authenticator can produce this after authenticated verification. The bundled CLI has no identity provider and fails closed at `VERIFY`; it cannot return `ACT`.
 
 ## Important limitations
 
-This skill does not include OCR/PDF extraction, live customs or trade-system integrations, official HS classification, regulatory lookup, document authenticity verification, authenticated user identities, durable database storage, or externally anchored audit logs. It validates the structured facts supplied to it; it cannot establish that those facts are true. It is a prototype decision-support tool, not legal, customs, tax, financial, or compliance advice.
+This skill does not include OCR/PDF extraction, live customs or trade-system integrations, official HS classification, regulatory lookup, document authenticity verification, authenticated user identities, durable database storage, or externally anchored audit logs. It validates the structured facts supplied to it; it cannot establish that those facts are true. The bundled CLI cannot authenticate reviewers or mark cases verified; a host integration must inject a trusted authenticator before the core can return ACT. It is a prototype decision-support tool, not legal, customs, tax, financial, or compliance advice.
 
 See `SKILL.md` for the full agent instructions, input schema, safety rules, and detailed workflow.
