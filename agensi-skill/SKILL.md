@@ -7,7 +7,7 @@ description: Review user-provided trade documents or extracted fields for comple
 
 ## What this skill does
 
-Turn user-supplied trade-document text or already-extracted fields into a structured, source-linked review. The agent performs the semantic comparison; the bundled local Python engine validates the evidence references, workflow state, reviewer attestation, recommendation, and audit-event chain.
+Turn user-supplied trade-document text or already-extracted fields into a structured, source-linked review. The agent performs the semantic comparison; the bundled local Python engine validates evidence references, discrepancy state, recommendation, and audit-event chain. The bundled CLI cannot authenticate reviewers.
 
 This is a local decision-support workflow. It does not file declarations, contact customs systems, authenticate documents, classify goods officially, authorize payments, release cargo, or execute shipment actions.
 
@@ -31,7 +31,7 @@ This is a local decision-support workflow. It does not file declarations, contac
 6. Do not call a source authentic merely because the user supplied it or because a fingerprint exists. Source labels and fingerprints are traceability aids, not authenticity checks.
 7. Never claim legal compliance, customs clearance, official HS classification, or that a shipment is safe to ship.
 8. Never file, submit, pay, book, release, message a third party, or otherwise execute an external action. Stop at preparation and refer the user to an authorized person/system.
-9. Do not claim human verification. Only include a reviewer attestation after the user explicitly confirms that a named human reviewer checked the current evidence and findings. The engine does not authenticate that identity.
+9. Do not claim human verification. The bundled CLI accepts no reviewer-attestation or resolution fields. A host integration may enable verification only by injecting a trusted reviewer authenticator into the core.
 10. Use synthetic or redacted data in demonstrations. Do not request unnecessary personal, tax, bank, customer, or shipment identifiers.
 
 ## Workflow
@@ -92,7 +92,7 @@ Create a JSON file with this shape:
 }
 ```
 
-Allowed top-level fields: `case_id`, `required_documents`, `high_risk`, `evidence`, `discrepancies`, and optional `reviewer_attestation`.
+Allowed top-level fields: `case_id`, `required_documents`, `high_risk`, `evidence`, and `discrepancies`.
 
 Evidence fields: `evidence_id`, `document_type`, `source_label`, optional `content_fingerprint`.
 
@@ -117,7 +117,7 @@ If the command exits non-zero, report the validation error and correct the input
 ### 6. Interpret the result
 
 - **ASK** — one or more configured required document types are missing.
-- **VERIFY** — evidence is present but there are unresolved discrepancies or no current human reviewer attestation.
+- **VERIFY** — evidence is present but discrepancies remain unresolved, or the bundled CLI cannot establish authenticated human verification. The CLI fails closed at VERIFY even for a clean complete case.
 - **ESCALATE** — an open high/critical discrepancy exists, or a high-risk case has an open discrepancy.
 - **ACT** — the core can return this only when a host application injects a trusted reviewer authenticator and that authenticated reviewer verifies the current complete case. The bundled CLI has no identity provider and therefore fails closed at VERIFY; it cannot return ACT. ACT is never an execution instruction or permission to act externally.
 
@@ -130,7 +130,7 @@ Return:
 2. sources inspected, with evidence IDs and source labels;
 3. missing documents/fields;
 4. a field-by-field comparison with observed values and evidence references;
-5. discrepancies, severity, and unresolved/resolved status;
+5. discrepancies, severity, and unresolved status;
 6. engine recommendation and its reason;
 7. assumptions, unverified points, and limitations;
 8. a concise statement that no external action was performed.
@@ -142,7 +142,7 @@ Preserve the JSON output as the machine-readable evidence packet. Do not modify 
 - **ASK** — request missing information or documents.
 - **VERIFY** — request source confirmation or human review of an unresolved discrepancy/current evidence.
 - **ESCALATE** — route high/critical or high-risk unresolved matters to a responsible qualified reviewer.
-- **ACT** — the local model indicates eligibility for the next authorized step after a recorded reviewer attestation; it never authorizes the agent to execute that step.
+- **ACT** — available only through a host integration that injects a trusted reviewer authenticator and authenticates the reviewer. The bundled CLI cannot return ACT. It never authorizes the agent to execute the next step.
 
 ## Package map
 
