@@ -21,6 +21,19 @@ jobs:
       - name: Test standalone skill package
         working-directory: agensi-skill
         run: python -m unittest discover -s tests -v
+      - name: Run documented synthetic end-to-end workflow
+        working-directory: agensi-skill
+        run: |
+          python exim_copilot_cli.py --input examples/synthetic-weight-mismatch.json --output /tmp/exim-review.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("/tmp/exim-review.json").read_text())
+          assert result["recommendation"] == "VERIFY", result["recommendation"]
+          assert result["discrepancies"][0]["evidence_refs"] == ["INV-001", "PL-001"]
+          assert result["verification_current"] is False
+          print("Synthetic workflow returned evidence-linked VERIFY as expected.")
+          PY
       - name: Build and inspect clean skill archive
         run: |
           python - <<'PY'
