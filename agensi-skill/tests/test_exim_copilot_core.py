@@ -6,6 +6,12 @@ def verified_case(case_id, required_documents):
 from exim_copilot_core import Case,CaseValidationError,Recommendation,VerificationError
 from role_policy import PermissionDenied,Role,WorkflowService
 class CoreTests(unittest.TestCase):
+ def test_verification_fails_closed_without_authenticator(self):
+  c=Case("x",{"invoice"});c.add_document("invoice")
+  with self.assertRaises(PermissionError):c.mark_verified("reviewer")
+ def test_untrusted_reviewer_is_rejected(self):
+  c=Case("x",{"invoice"},verification_authenticator=lambda reviewer:False);c.add_document("invoice")
+  with self.assertRaises(PermissionError):c.mark_verified("reviewer")
  def test_missing_docs_asks(self):
   c=Case("x",{"invoice","packing_list"});c.add_document("invoice");self.assertEqual(c.recommend(),Recommendation.ASK)
  def test_complete_unverified_verify(self):
@@ -17,10 +23,10 @@ class CoreTests(unittest.TestCase):
  def test_new_discrepancy_invalidates(self):
   c=verified_case("x",{"invoice"});c.add_document("invoice");c.mark_verified("reviewer");c.add_discrepancy("mismatch",evidence_refs=("evidence-1",));self.assertFalse(c.verification_current)
  def test_missing_blocks_verify(self):
-  c=Case("x",{"invoice","packing_list"});c.add_document("invoice")
+  c=verified_case("x",{"invoice","packing_list"});c.add_document("invoice")
   with self.assertRaises(VerificationError):c.mark_verified("reviewer")
  def test_open_discrepancy_blocks_verify(self):
-  c=Case("x",{"invoice"});c.add_document("invoice");c.add_discrepancy("wrong weight",evidence_refs=("evidence-1",))
+  c=verified_case("x",{"invoice"});c.add_document("invoice");c.add_discrepancy("wrong weight",evidence_refs=("evidence-1",))
   with self.assertRaises(VerificationError):c.mark_verified("reviewer")
  def test_high_severity_escalates(self):
   c=Case("x",{"invoice"});c.add_document("invoice");c.add_discrepancy("weight mismatch",evidence_refs=("evidence-1",),severity="high");self.assertEqual(c.recommend(),Recommendation.ESCALATE)
@@ -31,7 +37,7 @@ class CoreTests(unittest.TestCase):
   c=Case("x",{"invoice"});c.add_document("invoice",evidence_id="same")
   with self.assertRaises(CaseValidationError):c.add_document("packing_list",evidence_id="same")
  def test_audit_chain_valid(self):
-  c=Case("x",{"invoice"});c.add_document("invoice");c.mark_verified("reviewer");self.assertTrue(c.verify_audit_chain())
+  c=verified_case("x",{"invoice"});c.add_document("invoice");c.mark_verified("reviewer");self.assertTrue(c.verify_audit_chain())
  def test_packet_has_evidence(self):
   c=Case("x",{"invoice"});c.add_document("invoice",evidence_id="inv-1",source_label="synthetic");p=c.evidence_packet();self.assertEqual(p["evidence"][0]["source_label"],"synthetic")
 class RoleTests(unittest.TestCase):
