@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 import hashlib, json
 from typing import Any
+from collections.abc import Callable
 
 class Recommendation(str, Enum):
     ACT="ACT"; ASK="ASK"; VERIFY="VERIFY"; ESCALATE="ESCALATE"
@@ -47,10 +48,14 @@ class Case:
     discrepancies:dict[str,Discrepancy]=field(default_factory=dict)
     verification_snapshot:str|None=None; verified_by:str|None=None
     events:list[AuditEvent]=field(default_factory=list)
+    verification_authenticator:Callable[[str],bool]|None=field(default=None,repr=False,compare=False)
     def __post_init__(self):
         self.case_id=_clean(self.case_id,"case_id",100)
         self.required_documents={_clean(x,"required_document",100).lower() for x in self.required_documents}
-        if not isinstance(self.high_risk,bool): raise CaseValidationError("high_risk must be boolean")
+        if type(self.high_risk) is not bool: raise CaseValidationError("high_risk must be boolean")
+        if self.verification_authenticator is not None and not callable(self.verification_authenticator):
+            raise CaseValidationError("verification_authenticator must be callable or None")
+        self.required_documents=set(self.required_documents)
         self._record("system","case_created",{"required_documents":sorted(self.required_documents),"high_risk":self.high_risk})
     def _record(self,actor,action,payload):
         actor,action=_clean(actor,"actor",100),_clean(action,"action",100)
@@ -89,6 +94,13 @@ class Case:
     def verification_current(self): return self.verification_snapshot is not None and self.verification_snapshot==self._state_digest()
     def mark_verified(self,reviewer):
         reviewer=_clean(reviewer,"reviewer",100)
+        if self.verification_authenticator is None:
+            raise PermissionError("no trusted verification authenticator is configured")
+        authenticated=self.verification_authenticator(reviewer)
+        if type(authenticated) is not bool:
+            raise TypeError("verification_authenticator must return a boolean")
+        if not authenticated:
+            raise PermissionError("reviewer identity was not authenticated")
         if self.missing_documents: raise VerificationError(f"missing documents: {sorted(self.missing_documents)}")
         if self.open_discrepancies: raise VerificationError("open discrepancies remain")
         self.verification_snapshot,self.verified_by=self._state_digest(),reviewer
