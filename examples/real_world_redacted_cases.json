@@ -136,6 +136,45 @@
       "high_risk": true,
       "expected_recommendation": "ESCALATE",
       "label_status": "provisional_not_gold"
+    },
+    {
+      "case_id": "RWD-EXIM-005",
+      "source_period": "2022-11",
+      "source_description": "Redacted full LC and customs-evidence wheat-bran packet",
+      "required_documents": [
+        "commercial_invoice",
+        "packing_list",
+        "documentary_credit",
+        "truck_receipt_original",
+        "certificate_of_origin",
+        "phytosanitary_certificate_from_competent_authority",
+        "radiation_result_strictly_below_50_bq_per_kg",
+        "health_certificate_from_competent_authority",
+        "shipment_advice_to_insurer_and_applicant",
+        "customs_passed_export_and_import_evidence",
+        "approved_truck_operator_certificate"
+      ],
+      "received_documents": [
+        "commercial_invoice",
+        "packing_list",
+        "documentary_credit",
+        "truck_receipt_copy",
+        "certificate_of_origin",
+        "phytosanitary_certificate",
+        "radiation_certificate",
+        "health_certificate",
+        "proforma_invoice",
+        "customs_LEO_record"
+      ],
+      "discrepancies": [
+        "radiation certificate says not above 50 Bq/kg while LC requires strictly less than 50 Bq/kg and no measured value is disclosed",
+        "health, phytosanitary and radiation certificates share one issuer and are not independent confirmations",
+        "original truck receipt is not present in the inspected packet; LC requires one original plus three non-negotiable copies",
+        "one intermediate invoice's cumulative authorization usage is 0.29 transformed MT above the value implied by the prior invoice and shipment quantity"
+      ],
+      "high_risk": true,
+      "expected_recommendation": "ESCALATE",
+      "label_status": "provisional_not_gold"
     }
   ]
 }
