@@ -61,6 +61,10 @@ The second-stage `role_policy.py` layer separates authority for traders, brokers
 
 This repository is the **governance/core layer**, not the full commercial product vision. OCR, customs integrations, HS/RITC assistance, shipment intelligence, physical scanning and enterprise workflows remain separate research/product layers unless explicitly implemented elsewhere.
 
+## Redacted real-document workflow cases
+
+Four transformed, redacted operational case fixtures now exercise the discrepancy workflow, including non-negotiable truck receipts, strict certificate thresholds, shared certificate issuers, DGFT authorization validity conflicts and workbook cross-sheet contamination. See [`examples/real_world_redacted_cases.json`](examples/real_world_redacted_cases.json). Original commercial PDFs are not included; the cases remain provisional and are not gold-labelled.
+
 ## Research boundary
 
 Prototype only. No claim of customs-law automation, regulatory approval, production deployment or integration with ICEGATE/DGFT.
