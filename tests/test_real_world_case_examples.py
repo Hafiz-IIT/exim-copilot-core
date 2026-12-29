@@ -17,7 +17,7 @@ class RealWorldCaseWorkflowTests(unittest.TestCase):
         cls.data = json.loads(FIXTURE.read_text(encoding="utf-8"))
 
     def test_all_real_world_cases_fail_closed(self):
-        self.assertEqual(len(self.data["cases"]), 4)
+        self.assertEqual(len(self.data["cases"]), 5)
         for item in self.data["cases"]:
             with self.subTest(case_id=item["case_id"]):
                 case = Case(
