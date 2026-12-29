@@ -1,0 +1,141 @@
+{
+  "schema_version": "1.0",
+  "description": "Redacted, transformed real-source-derived workflow fixtures. Original commercial documents and identifying values are not included. These are provisional review cases, not gold labels.",
+  "cases": [
+    {
+      "case_id": "RWD-EXIM-001",
+      "source_period": "2026-11",
+      "source_description": "Redacted chick-pea-bran export packet",
+      "required_documents": [
+        "commercial_invoice",
+        "packing_list",
+        "documentary_credit",
+        "truck_receipt_original",
+        "certificate_of_origin",
+        "shipment_advice",
+        "phytosanitary_certificate",
+        "radiation_certificate",
+        "health_certificate",
+        "fumigation_certificate"
+      ],
+      "received_documents": [
+        "commercial_invoice",
+        "packing_list",
+        "documentary_credit",
+        "truck_receipt_copy",
+        "proforma_invoice"
+      ],
+      "discrepancies": [
+        "truck receipt is marked NON-NEGOTIABLE COPY while the credit requires an original to the order of the bank",
+        "several credit-required documents were not observed in the inspected email packet"
+      ],
+      "high_risk": true,
+      "expected_recommendation": "ESCALATE",
+      "label_status": "provisional_not_gold"
+    },
+    {
+      "case_id": "RWD-EXIM-002",
+      "source_period": "2025-09",
+      "source_description": "Redacted wheat-bran partial-shipment packet with cross-email licence reconciliation",
+      "required_documents": [
+        "commercial_invoice",
+        "packing_list",
+        "documentary_credit",
+        "truck_receipt_original",
+        "health_certificate",
+        "certificate_of_origin",
+        "shipment_advice",
+        "phytosanitary_certificate",
+        "radiation_certificate",
+        "fumigation_certificate"
+      ],
+      "received_documents": [
+        "commercial_invoice",
+        "packing_list",
+        "documentary_credit",
+        "truck_receipt_copy",
+        "health_certificate",
+        "proforma_invoice",
+        "export_authorization"
+      ],
+      "discrepancies": [
+        "truck receipt is marked NON-NEGOTIABLE COPY while the credit requires an original to the order of the bank",
+        "health-certificate issuer competence is not independently established"
+      ],
+      "high_risk": true,
+      "expected_recommendation": "ESCALATE",
+      "label_status": "provisional_not_gold"
+    },
+    {
+      "case_id": "RWD-EXIM-003",
+      "source_period": "2026-08",
+      "source_description": "Redacted wheat-bran packet with amended credit and certificate set",
+      "required_documents": [
+        "commercial_invoice",
+        "packing_list",
+        "documentary_credit_and_amendment",
+        "truck_receipt_original",
+        "current_export_authorization",
+        "phytosanitary_certificate_from_competent_authority",
+        "radiation_result_strictly_below_threshold",
+        "health_certificate_from_competent_authority",
+        "certificate_of_origin",
+        "shipment_advice",
+        "roadworthy_packing_certificate",
+        "approved_truck_operator_certificate"
+      ],
+      "received_documents": [
+        "commercial_invoice",
+        "packing_list",
+        "documentary_credit",
+        "documentary_credit_amendment",
+        "truck_receipt_copy",
+        "phytosanitary_certificate",
+        "radiation_certificate",
+        "health_certificate",
+        "proforma_invoice",
+        "export_authorization_copy"
+      ],
+      "discrepancies": [
+        "truck receipt is marked NON-NEGOTIABLE COPY",
+        "radiation certificate says not above 50 Bq/kg but the credit requires strictly less than 50 Bq/kg",
+        "three certificates share one issuer and do not constitute independent confirmations",
+        "invoice validity claim conflicts with the attached six-month authorization copy"
+      ],
+      "high_risk": true,
+      "expected_recommendation": "ESCALATE",
+      "label_status": "provisional_not_gold"
+    },
+    {
+      "case_id": "RWD-EXIM-004",
+      "source_period": "2024-12",
+      "source_description": "Redacted multi-sheet workbook and truck-receipt packet",
+      "required_documents": [
+        "authoritative_bank_issued_credit",
+        "commercial_invoice",
+        "correct_entity_packing_list",
+        "truck_receipt_original",
+        "consistent_supporting_certificates",
+        "valid_export_authorization"
+      ],
+      "received_documents": [
+        "commercial_invoice",
+        "packing_list_sheet_for_exporter_a",
+        "packing_list_sheet_for_exporter_b",
+        "truck_receipt_docx_copy",
+        "workbook_lc_tab",
+        "supporting_certificate_sheets",
+        "export_authorization"
+      ],
+      "discrepancies": [
+        "workbook LC tab and most support sheets reference LC-A while invoice, current packing list and truck-receipt DOCX reference LC-B",
+        "workbook includes a packing-list tab for a different exporter under the same invoice reference",
+        "truck-receipt worksheet retains stale proforma data and T.R.1 has #REF! formula errors",
+        "truck-receipt DOCX is marked NON-NEGOTIABLE COPY"
+      ],
+      "high_risk": true,
+      "expected_recommendation": "ESCALATE",
+      "label_status": "provisional_not_gold"
+    }
+  ]
+}
