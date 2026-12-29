@@ -63,7 +63,7 @@ This repository is the **governance/core layer**, not the full commercial produc
 
 ## Redacted real-document workflow cases
 
-Four transformed, redacted operational case fixtures now exercise the discrepancy workflow, including non-negotiable truck receipts, strict certificate thresholds, shared certificate issuers, DGFT authorization validity conflicts and workbook cross-sheet contamination. See [`examples/real_world_redacted_cases.json`](examples/real_world_redacted_cases.json). Original commercial PDFs are not included; the cases remain provisional and are not gold-labelled.
+Five transformed, redacted operational case fixtures now exercise the discrepancy workflow, including non-negotiable truck receipts, strict certificate thresholds, shared certificate issuers, DGFT authorization validity conflicts and workbook cross-sheet contamination. See [`examples/real_world_redacted_cases.json`](examples/real_world_redacted_cases.json). Original commercial PDFs are not included; the cases remain provisional and are not gold-labelled.
 
 ## Research boundary
 
